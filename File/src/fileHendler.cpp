@@ -145,6 +145,9 @@ void file::fileReaderWriter::commit() {
             stream.clear();
             stream.seekp(static_cast<std::streamoff>(fileSize), std::ios::beg);
             stream.write(config::EndMarker, static_cast<std::streamsize>(firstChunk));
+            // keep the marker in the loaded block too, otherwise the next commit of this
+            // block (e.g. overwrite after append) writes the stale buffer over it
+            std::memcpy(buffer + markerOffsetInBlock, config::EndMarker, firstChunk);
 
             // deo 2: ceo sledeći blok - ostatak markera + zeroed rest
             if (secondChunk > 0) {

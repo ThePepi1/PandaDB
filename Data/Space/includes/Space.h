@@ -36,6 +36,11 @@ namespace DataStructures {
             Space& addR(std::size_t r);
             Space& addEf(std::size_t ef);
             Space& addAlpha(double alpha);
+            Space& addClusters(std::size_t clusters);
+            Space& addIterations(std::size_t iterations);
+            Space& addTrainingProportion(double proportion);
+            Space& addStartSize(std::size_t size);
+            Space& addPQ(std::size_t subspaces, std::size_t centroids);
             std::vector<std::unique_ptr<Node>> getNeighbors(const data::IVector& query, std::size_t k);
             Space& rebuildIndex();
             Space& rebuildAll();

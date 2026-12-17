@@ -1,6 +1,7 @@
 #include "../includes/Space.h"
 #include <functional> 
 #include <filesystem>
+#include <stdexcept>
 #include <memory>
 #include "../../File/includes/FileMenager.h"
 #include "../../File/includes/fileHendler.h"
@@ -43,10 +44,17 @@ namespace DataStructures {
     }
     bool Space::LoadSpace() {
         std::string metadataFilePath = path + "/metadata.meta";
+        if(!std::filesystem::exists(metadataFilePath)) {
+            return false;
+        }
         auto metadataFile = file::FileMenager::getInstance().subbscribeFileReaderWriter(metadataFilePath);
         *metadataFile >> metadata;
+        this->metric = metrics::MetricFactory::instance().create_metric(metadata.metrixSystem);
+        if(!metric) {
+            throw std::runtime_error("Space::LoadSpace: unknown metric '" + metadata.metrixSystem + "'");
+        }
         auto CodeBookFile = file::FileMenager::getInstance().subbscribeFileReaderWriter(path + "/codeBook.code");
-        codeBook = std::make_unique<KMeans::CodeBook>(metadata.vectorDim, metadata.NumberOfClasters, this->factory, false);
+        codeBook = std::make_unique<KMeans::CodeBook>(metadata.NumberOfClasters, metadata.vectorDim, this->factory, false);
         *CodeBookFile >> *codeBook;
         auto ProductQuantizerFile = file::FileMenager::getInstance().subbscribeFileReaderWriter(path + "/productQuantizer.prod");
         productQuantizer = std::make_unique<KMeans::ProductQuantizer>(this->factory);
@@ -57,8 +65,12 @@ namespace DataStructures {
         return true;
     }
     Space& Space::GenerateSpace(const LinearStorage<data::IVector>& storage) {
+        metadata.vectorDim = storage.getDim();
         if(!metric) {
             this->metric = metrics::MetricFactory::instance().create_metric(metadata.metrixSystem);
+        }
+        if(!metric) {
+            throw std::runtime_error("Space::GenerateSpace: unknown metric '" + metadata.metrixSystem + "'");
         }
         if(!vamana) {
             vamana = std::make_unique<DataStructures::Vamana>(path + "/vamana");
@@ -66,8 +78,10 @@ namespace DataStructures {
         if(!codeBook) {
             codeBook = std::make_unique<KMeans::CodeBook>(metadata.NumberOfClasters, metadata.vectorDim, this->factory, true);
         }
-        if(!productQuantizer) {
-            productQuantizer = std::make_unique<KMeans::ProductQuantizer>(this->factory);
+        if(!productQuantizer || productQuantizer->getNumSubspaces() == 0) {
+            productQuantizer = std::make_unique<KMeans::ProductQuantizer>(
+                static_cast<int>(metadata.pqSubspaces), static_cast<int>(metadata.pqCentroids),
+                static_cast<int>(metadata.vectorDim), this->factory);
         }
         KMeans::Trainer trainer;
         {
@@ -75,13 +89,17 @@ namespace DataStructures {
         trainer.train(*productQuantizer, *codeBook, *stream, *metric,metadata.NumberOfIterations);
         }
         
-        long long count = 0;
+        {
+        StreamTransletor transletor(storage.getVectorStream(factory), metadata.NeighborsSize);
+        if(!this->vamana->buildIndex(transletor, *codeBook, factory, metadata, *metric)) {
+            throw std::runtime_error("Space::GenerateSpace: building the Vamana index failed");
+        }
+        }
+
+        // PQ codes in the same order as node ids (id == position)
+        dataQuantizations.clear();
+        dataQuantizations.reserve(static_cast<std::size_t>(storage.getSize()));
         auto stream = storage.getVectorStream(factory);
-        StreamTransletor transletor(std::move(stream), metadata.NeighborsSize);
-        
-        this->vamana->buildIndex(transletor, *codeBook, factory, metadata, *metric);
-        
-        stream->reset();
         while(stream->hasNext()){
             auto quant = productQuantizer->quantize(*stream->next(), *metric);
             dataQuantizations.push_back(quant);
@@ -103,7 +121,13 @@ namespace DataStructures {
         if(!productQuantizer) {
             productQuantizer = std::make_unique<KMeans::ProductQuantizer>(this->factory);
         }
-        this->vamana->add(vector, *productQuantizer, dataQuantizations, this->factory, this->metadata, *this->metric);
+        if(metadata.vectorDim == 0) {
+            metadata.vectorDim = vector.Dimension();
+        }
+        if(!this->vamana->add(vector, *productQuantizer, dataQuantizations, this->factory, this->metadata, *this->metric)) {
+            throw std::runtime_error("Space::AddVector: inserting into the Vamana index failed");
+        }
+        this->SaveSpace();
         return *this;
     }
     Space& Space::addMetric( std::string& metricName) {
@@ -162,10 +186,34 @@ namespace DataStructures {
     }   
 
     Space& Space::rebuildIndex() { 
-
+        // TODO Phase 4: rebuild the graph from the index's own nodes, keep PQ + codebook
+        return *this;
     }
     Space& Space::rebuildAll() {
-        
+        // TODO Phase 4: retrain PQ + codebook from the index's own nodes, then rebuild the graph
+        return *this;
+    }
+
+    Space& Space::addClusters(std::size_t clusters) {
+        this->metadata.NumberOfClasters = clusters;
+        return *this;
+    }
+    Space& Space::addIterations(std::size_t iterations) {
+        this->metadata.NumberOfIterations = iterations;
+        return *this;
+    }
+    Space& Space::addTrainingProportion(double proportion) {
+        this->metadata.TrainingProportion = proportion;
+        return *this;
+    }
+    Space& Space::addStartSize(std::size_t size) {
+        this->metadata.startSize = size;
+        return *this;
+    }
+    Space& Space::addPQ(std::size_t subspaces, std::size_t centroids) {
+        this->metadata.pqSubspaces = subspaces;
+        this->metadata.pqCentroids = centroids;
+        return *this;
     }
 
 }

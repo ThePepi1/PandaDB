@@ -13,6 +13,9 @@ namespace DataStructures {
             reader >> metadata.NumberOfClasters;
             reader >> metadata.NumberOfIterations;
             reader >> metadata.TrainingProportion;
+            reader >> metadata.startSize;
+            reader >> metadata.pqSubspaces;
+            reader >> metadata.pqCentroids;
             return reader;
     }
     file::fileReaderWriter &operator<<(file::fileReaderWriter& writer, const Metadata& metadata) {
@@ -28,6 +31,9 @@ namespace DataStructures {
             writer << metadata.NumberOfClasters;
             writer << metadata.NumberOfIterations;
             writer << metadata.TrainingProportion;
+            writer << metadata.startSize;
+            writer << metadata.pqSubspaces;
+            writer << metadata.pqCentroids;
             return writer;
 }
     file::fileReaderWriter &operator>>(file::fileReaderWriter& rw, Metadata& metadata) { 
@@ -43,6 +49,9 @@ namespace DataStructures {
     rw >> metadata.NumberOfClasters;
     rw >> metadata.NumberOfIterations;
     rw >> metadata.TrainingProportion;
+    rw >> metadata.startSize;
+    rw >> metadata.pqSubspaces;
+    rw >> metadata.pqCentroids;
 
     return rw;
 }

@@ -14,10 +14,61 @@
 #include <filesystem>
 #include <iostream>
 #include "../../KMeans/includes/productquntizier.h"
+#include "../../File/includes/FileMenager.h"
 #include <algorithm>
+#include <numeric>
+#include <random>
+#include <unordered_set>
 namespace DataStructures { 
 
     Vamana::Vamana(const std::string& filePath) : filePath(filePath) {}
+
+    std::string Vamana::entryPointPath() const {
+        return filePath + ".entry";
+    }
+
+    std::size_t Vamana::loadEntryPoint() const {
+        const std::string path = entryPointPath();
+        if (!std::filesystem::exists(path)) return 0;
+        auto reader = file::FileMenager::getInstance().subbscribeFileReader(path);
+        if (reader->getFileSize() < sizeof(std::size_t)) return 0;
+        reader->seek(0);                                 // readers open positioned at end of file
+        std::size_t id = 0;
+        if ((*reader >> id) != static_cast<long long>(sizeof(std::size_t))) return 0;
+        return id;
+    }
+
+    void Vamana::saveEntryPoint(std::size_t id) const {
+        auto writer = file::FileMenager::getInstance().subbscribeFileReaderWriter(entryPointPath());
+        writer->seek(0);
+        *writer << id;
+        writer->commit();
+    }
+
+    std::size_t Vamana::computeEntryPoint(data::FactoryVector &factory, const Metadata &metadata,
+                                          metrics::IMetrics &metric, std::size_t sampleSize) const {
+        LinearNodeStorage storage(filePath + ".vamana", OpenMode::Read, true);
+        const std::size_t n = static_cast<std::size_t>(storage.getSize());
+        if (n == 0) return 0;
+
+        std::vector<long long> positions(n);
+        std::iota(positions.begin(), positions.end(), 0LL);
+        if (n > sampleSize) {
+            std::mt19937_64 rng(std::random_device{}());
+            std::shuffle(positions.begin(), positions.end(), rng);
+            positions.resize(sampleSize);
+        }
+        auto sample = storage.loadBeam(positions, &factory, metadata.NeighborsSize);
+
+        std::size_t best = sample.front()->getId();
+        double bestSum = std::numeric_limits<double>::max();
+        for (const auto& a : sample) {
+            double sum = 0;
+            for (const auto& b : sample) sum += metric(a->getVector(), b->getVector());
+            if (sum < bestSum) { bestSum = sum; best = a->getId(); }
+        }
+        return best;
+    }
    std::string Vamana::merge(std::vector<std::string> &files, data::FactoryVector &factory, const Metadata &metadata) {
     const std::string mergedFilePath = filePath + "_merged" + ".dump";
         LinearStorage<Node> mergedStorage(mergedFilePath, metadata.vectorDim, 0, metadata.NeighborsSize);
@@ -125,7 +176,8 @@ namespace DataStructures {
         namespace fs = std::filesystem;
         fs::rename(mergedFilePath, filePath + ".vamana");
         removeDumpFiles(filePath);
-        return true;  
+        saveEntryPoint(computeEntryPoint(factory, metadata, metric));
+        return true;
     }
     void removeDumpFiles(const std::string& filePath) {
     namespace fs = std::filesystem;
@@ -184,10 +236,12 @@ bool Vamana::add(data::IVector &vector, const KMeans::ProductQuantizer &pq,
     const std::size_t R     = metadata.NeighborsSize;
     const std::size_t n     = codebookAssignments.size();
     const std::size_t newId = n;                        // gusti id-evi: id == pozicija
+    const std::string indexPath = filePath + ".vamana";
+    const bool indexExists = std::filesystem::exists(indexPath);
 
     // 1. kandidati preko search-a (search sam otvara i zatvara fajl, pa ide pre pisanja)
     std::vector<std::unique_ptr<Node>> found;
-    if (n > 0)
+    if (n > 0 && indexExists)
         found = search(vector, pq, codebookAssignments, factory,
                        std::max<std::size_t>(metadata.L, R), metadata, metric);
 
@@ -196,7 +250,17 @@ bool Vamana::add(data::IVector &vector, const KMeans::ProductQuantizer &pq,
     for (auto& f : found) cand.push_back(static_cast<std::size_t>(f->getId()));
     found.clear();
 
-    LinearNodeStorage storage(filePath + ".vamana", OpenMode::Read, true);
+    // prazan indeks: napravi fajl sa headerom; inace otvori postojeci za pisanje
+    std::unique_ptr<LinearNodeStorage> storagePtr = indexExists
+        ? std::make_unique<LinearNodeStorage>(indexPath, OpenMode::Write, true)
+        : std::make_unique<LinearNodeStorage>(indexPath, metadata.vectorDim, 0, R);
+    LinearNodeStorage& storage = *storagePtr;
+
+    if (static_cast<std::size_t>(storage.getSize()) != n) {
+        std::cerr << "Vamana::add: index has " << storage.getSize() << " nodes but "
+                  << n << " PQ codes, refusing to insert\n";
+        return false;
+    }
 
     // 2. novi cvor, kandidati kao privremeni susedi pa RobusePune skracuje na R
     Node newNode(R, factory);
@@ -234,8 +298,9 @@ bool Vamana::add(data::IVector &vector, const KMeans::ProductQuantizer &pq,
         storage.overwriteVector(static_cast<long long>(j), jn);
     }
     storage.commit();
+    if (n == 0) saveEntryPoint(newId);                  // prvi cvor postaje ulazna tacka
     codebookAssignments.push_back(pq.quantize(vector, metric));
-     return true;
+    return true;
 }
 std::vector<std::unique_ptr<Node>> Vamana::search(const data::IVector& query, const KMeans::ProductQuantizer &pq, std::vector<std::vector<long long>>& codebookAssignments,
         data::FactoryVector &factory, size_t K, const Metadata &metadata, metrics::IMetrics &metric) {
@@ -245,8 +310,13 @@ std::vector<std::unique_ptr<Node>> Vamana::search(const data::IVector& query, co
 
             LinearNodeStorage storage(filePath + ".vamana", OpenMode::Read, true);
 
-            if(storage.getSize() == 0 || 1 >= storage.getSize() || 1 >= codebookAssignments.size()){
+            if(storage.getSize() == 0){
                 return {};
+            }
+
+            std::size_t entry = loadEntryPoint();
+            if(entry >= static_cast<std::size_t>(storage.getSize()) || entry >= codebookAssignments.size()){
+                entry = 0;
             }
 
             auto cmp = [](const auto& a, const auto& b) {
@@ -269,14 +339,14 @@ std::vector<std::unique_ptr<Node>> Vamana::search(const data::IVector& query, co
             std::map<std::size_t, bool> visited;
 
             double startDistance = metric.distance(
-                codebookAssignments[1],
+                codebookAssignments[entry],
                 pq,
                 query
             );
 
-            candidates.push({startDistance, 1});
-            visited[1] = true;
-            topK.push_back({startDistance, 1});
+            candidates.push({startDistance, entry});
+            visited[entry] = true;
+            topK.push_back({startDistance, static_cast<long long>(entry)});
 
             while(!candidates.empty()){
                 if(topK.size() >= candidatesSize &&
