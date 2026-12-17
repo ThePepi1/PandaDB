@@ -64,14 +64,24 @@ add_library(panda_lib SHARED
         Data/VectorStream/src/ReaderStream.cpp
         Data/VectorStream/includes/LoadStream.h
         Data/VectorStream/src/LoadStream.cpp
-        Data/Vamana/includes/Vamana.h
-        Data/Vamana/includes/Node.h
-        Data/Vamana/src/Node.cpp
+        Index/Vamana/includes/Vamana.h
+        Data/Node/includes/Node.h
+        Data/Node/src/Node.cpp
         Data/VectorStream/includes/NodeStream.h
         Data/Space/includes/metadata.h
-        Data/Vamana/src/Vamana.cpp
-        Data/Vamana/includes/ClusterNode.h
-        Data/Vamana/src/ClusterNode.cpp
+        Index/Vamana/src/Vamana.cpp
+        Index/Vamana/includes/ClusterNode.h
+        Index/Vamana/src/ClusterNode.cpp
+        Index/Vamana/includes/VamanaIndex.h
+        Index/Vamana/src/VamanaIndex.cpp
+        Index/Linear/includes/LinearIndex.h
+        Index/Linear/src/LinearIndex.cpp
+        Index/includes/IIndex.h
+        Index/includes/IndexFactory.h
+        Index/includes/IndexStreams.h
+        Index/src/IndexFactory.cpp
+        Index/src/registerIndexes.cpp
+        File/includes/fileIO.h
         Utils/helperFunctions/includes/array.h
         Data/Space/src/metadata.cpp
         Data/Space/src/Space.cpp
@@ -137,8 +147,10 @@ if(PANDA_TESTS)
             Algoritams/tests/searcher_test.cpp
             File/test/fileTest.cpp
             Data/LinearStorage/test/linearStorageTest.cpp
-            Data/Vamana/test/VamanaSearhTest.cpp
-            Data/Vamana/test/VamanaAddTest.cpp
+            Index/Vamana/test/VamanaSearhTest.cpp
+            Index/Vamana/test/VamanaAddTest.cpp
+            Index/Linear/test/LinearIndexTest.cpp
+            Data/Space/test/SpaceTest.cpp
     )
     target_link_libraries(PandaDB_tests
             PRIVATE
@@ -149,7 +161,7 @@ if(PANDA_TESTS)
 
     add_executable(PandaDB_long_tests
             KMeans/test/loadTest.cpp
-            Data/Vamana/test/VamanaTest.cpp
+            Index/Vamana/test/VamanaTest.cpp
     )
     target_link_libraries(PandaDB_long_tests
             PRIVATE

@@ -16,6 +16,7 @@ namespace DataStructures {
             reader >> metadata.startSize;
             reader >> metadata.pqSubspaces;
             reader >> metadata.pqCentroids;
+            reader >> metadata.indexType;
             return reader;
     }
     file::fileReaderWriter &operator<<(file::fileReaderWriter& writer, const Metadata& metadata) {
@@ -34,6 +35,7 @@ namespace DataStructures {
             writer << metadata.startSize;
             writer << metadata.pqSubspaces;
             writer << metadata.pqCentroids;
+            writer << metadata.indexType;
             return writer;
 }
     file::fileReaderWriter &operator>>(file::fileReaderWriter& rw, Metadata& metadata) { 
@@ -52,6 +54,7 @@ namespace DataStructures {
     rw >> metadata.startSize;
     rw >> metadata.pqSubspaces;
     rw >> metadata.pqCentroids;
+    rw >> metadata.indexType;
 
     return rw;
 }

@@ -3,7 +3,7 @@
 #include "../../Data/LinearStorage/includes/linearStorage.h"
 #include "LoadStream.h"
 #include "ReaderStream.h"
-#include "../../Data/Vamana/includes/Node.h"
+#include "../../Data/Node/includes/Node.h"
 
 namespace DataStructures {
     using INodeStream       = IStream<Node>;

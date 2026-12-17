@@ -3,7 +3,7 @@
 #include <memory>
 #include "Vector/IVector.h"
 #include "Vector/FactoryVector.h"
-#include "../../Data/Vamana/includes/Node.h"
+#include "../../Data/Node/includes/Node.h"
 
 namespace DataStructures {
 

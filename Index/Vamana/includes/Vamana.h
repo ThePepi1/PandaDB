@@ -26,7 +26,7 @@ namespace DataStructures{
             const KMeans::ProductQuantizer &pq, std::vector<std::vector<long long>>& codebookAssignments,
              data::FactoryVector &factory, size_t K, const Metadata &metadata, metrics::IMetrics &metric);
         Vamana(const std::string& filePath);
-        bool add(data::IVector &vector, const KMeans::ProductQuantizer &pq, 
+        bool add(const data::IVector &vector, const KMeans::ProductQuantizer &pq, 
             std::vector<std::vector<long long>>& codebookAssignments, data::FactoryVector &factory, const Metadata &metadata, metrics::IMetrics &metric);
         bool buildIndex(INodeStream &stream, const KMeans::CodeBook &codebook, data::FactoryVector &factory, const Metadata &metadata, metrics::IMetrics &distance);
     };

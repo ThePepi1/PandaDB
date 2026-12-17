@@ -19,6 +19,7 @@ namespace DataStructures {
         double alpha = 1.2;
         double TrainingProportion = 0.5; 
         std::string metrixSystem = "euclide";
+        std::string indexType = "vamana";   // name registered in indexing::IndexFactory
         friend file::fileReader &operator>>(file::fileReader& reader, Metadata& metadata);
         friend file::fileReaderWriter &operator<<(file::fileReaderWriter& writer, const Metadata& metadata);
         friend file::fileReaderWriter &operator>>(file::fileReaderWriter& rw, Metadata& metadata) ;

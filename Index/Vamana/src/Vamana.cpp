@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <utility>
 #include <vector>
-#include "../../Data/Vamana/includes/ClusterNode.h"
+#include "../includes/ClusterNode.h"
 #include <map>
 #include <queue>
 #include <filesystem>
@@ -229,7 +229,7 @@ bool Vamana::RobusePune(Node &node, data::FactoryVector &factory, const Metadata
     node.setNeighbors(std::move(out));
     return true;
 }
-bool Vamana::add(data::IVector &vector, const KMeans::ProductQuantizer &pq,
+bool Vamana::add(const data::IVector &vector, const KMeans::ProductQuantizer &pq,
                  std::vector<std::vector<long long>>& codebookAssignments,
                  data::FactoryVector &factory, const Metadata &metadata,
                  metrics::IMetrics &metric) {

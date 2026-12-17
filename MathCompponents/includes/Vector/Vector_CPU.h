@@ -29,5 +29,6 @@ namespace data {
         double norm() const override;
         std::unique_ptr<IVector> normalize() const override;
         std::unique_ptr<IVector> clone(size_t start, size_t dimension) const override;
+        std::unique_ptr<IVector> view(size_t start, size_t dimension) const override;
     };
 }

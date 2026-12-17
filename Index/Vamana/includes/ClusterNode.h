@@ -1,5 +1,5 @@
 #pragma once
-#include "Node.h"
+#include "../../Data/Node/includes/Node.h"
 #include "../../Data/LinearStorage/includes/linearStorage.h"
 #include "../includes/Vector/FactoryVector.h"
 #include "../../Metrics/includes/IMetrics.h"

@@ -1,6 +1,6 @@
 #include "../includes/LoadStream.h"
 #include "Vector/IVector.h"
-#include "../../Data/Vamana/includes/Node.h"
+#include "../../Data/Node/includes/Node.h"
 #include <algorithm>
 
 namespace DataStructures {
@@ -9,6 +9,8 @@ namespace DataStructures {
     LoadStream<T>::LoadStream(size_t start, size_t end, IStream<T>& stream)
         : currentIndex(0), end(end - start), dim(stream.getDim()) {
         loadedVectors = stream.getVectors(end - start);
+        // the source can hold fewer items than asked for; never hand out past what was loaded
+        this->end = loadedVectors.size();
     }
 
     template<typename T>
@@ -36,7 +38,10 @@ namespace DataStructures {
 
     template<typename T>
     std::vector<std::shared_ptr<T>> LoadStream<T>::getVectors(size_t count) {
-        if (count == end) {
+        // fast path: whole stream in one call. It must still consume the stream, otherwise
+        // hasNext() stays true and a `while (hasNext()) getVectors(n)` loop never ends.
+        if (currentIndex == 0 && count >= end) {
+            currentIndex = end;
             return loadedVectors;
         }
         std::vector<std::shared_ptr<T>> result;

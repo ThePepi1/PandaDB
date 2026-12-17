@@ -39,6 +39,7 @@ bool file::fileReader::LoadBlock(long long block) {
     if (block == LoadedBlock) {
         return true; // Block is already loaded
     }
+    stream.clear();   // a failed read past the end leaves failbit set, which would block every later read
     stream.seekg(block * config::SIZE_OFF_BLOCK, std::ios::beg);
     if (!stream.read(buffer, config::SIZE_OFF_BLOCK)) {
         return false; // Failed to read the block
@@ -124,47 +125,56 @@ void file::fileReader::findEnd() {
     stream.clear();
     return;
 }
-void file::fileReaderWriter::commit() {
-    if (!dirty || LoadedBlock < 0) return;
+void file::fileReaderWriter::writeEndMarker() {
+    // The marker can start in any block (also one that is not loaded, e.g. when the last append
+    // ended exactly on a block boundary) and can span two blocks. Every touched block is written
+    // whole, so the file on disk stays block aligned.
+    size_t pos  = fileSize;
+    size_t done = 0;
+    while (done < config::EndMarkerSize) {
+        const size_t block  = pos / config::SIZE_OFF_BLOCK;
+        const size_t offset = pos % config::SIZE_OFF_BLOCK;
+        const size_t chunk  = std::min(config::SIZE_OFF_BLOCK - offset, config::EndMarkerSize - done);
+        const std::streamoff blockStart = static_cast<std::streamoff>(block) * config::SIZE_OFF_BLOCK;
 
-    stream.clear();
-    stream.seekp(static_cast<std::streamoff>(LoadedBlock) * config::SIZE_OFF_BLOCK, std::ios::beg);
-    stream.write(buffer, config::SIZE_OFF_BLOCK);
-
-    if (sizeGrew) {
-        size_t markerBlock = fileSize / config::SIZE_OFF_BLOCK;
-
-        if (static_cast<size_t>(LoadedBlock) == markerBlock) {
-            size_t markerOffsetInBlock = fileSize % config::SIZE_OFF_BLOCK;
-            size_t spaceInCurrentBlock = config::SIZE_OFF_BLOCK - markerOffsetInBlock;
-
-            size_t firstChunk = std::min(spaceInCurrentBlock, static_cast<size_t>(config::EndMarkerSize));
-            size_t secondChunk = config::EndMarkerSize - firstChunk;
-
-            // deo 1: ono što stane u trenutni blok
-            stream.clear();
-            stream.seekp(static_cast<std::streamoff>(fileSize), std::ios::beg);
-            stream.write(config::EndMarker, static_cast<std::streamsize>(firstChunk));
+        if (static_cast<long long>(block) == LoadedBlock) {
             // keep the marker in the loaded block too, otherwise the next commit of this
             // block (e.g. overwrite after append) writes the stale buffer over it
-            std::memcpy(buffer + markerOffsetInBlock, config::EndMarker, firstChunk);
-
-            // deo 2: ceo sledeći blok - ostatak markera + zeroed rest
-            if (secondChunk > 0) {
-                char nextBuf[config::SIZE_OFF_BLOCK];
-                std::memset(nextBuf, 0, config::SIZE_OFF_BLOCK);
-                std::memcpy(nextBuf, config::EndMarker + firstChunk, secondChunk);
-
-                stream.clear();
-                stream.seekp(static_cast<std::streamoff>(LoadedBlock + 1) * config::SIZE_OFF_BLOCK, std::ios::beg);
-                stream.write(nextBuf, config::SIZE_OFF_BLOCK);
+            std::memcpy(buffer + offset, config::EndMarker + done, chunk);
+            stream.clear();
+            stream.seekp(blockStart, std::ios::beg);
+            stream.write(buffer, config::SIZE_OFF_BLOCK);
+        } else {
+            char other[config::SIZE_OFF_BLOCK];
+            stream.clear();
+            stream.seekg(blockStart, std::ios::beg);
+            if (!stream.read(other, config::SIZE_OFF_BLOCK)) {
+                std::memset(other, 0, config::SIZE_OFF_BLOCK);   // block not on disk yet
             }
-
-            sizeGrew = false;
+            std::memcpy(other + offset, config::EndMarker + done, chunk);
+            stream.clear();
+            stream.seekp(blockStart, std::ios::beg);
+            stream.write(other, config::SIZE_OFF_BLOCK);
         }
+        pos  += chunk;
+        done += chunk;
     }
-
-    stream.flush();
+}
+void file::fileReaderWriter::commit() {
+    const bool wroteBlock = dirty && LoadedBlock >= 0;
+    if (wroteBlock) {
+        stream.clear();
+        stream.seekp(static_cast<std::streamoff>(LoadedBlock) * config::SIZE_OFF_BLOCK, std::ios::beg);
+        stream.write(buffer, config::SIZE_OFF_BLOCK);
+    }
+    const bool wroteMarker = sizeGrew;
+    if (sizeGrew) {
+        writeEndMarker();
+        sizeGrew = false;
+    }
+    if (wroteBlock || wroteMarker) {
+        stream.flush();
+    }
     dirty = false;
 }
 bool file::fileReaderWriter::LoadBlock(long long block) {

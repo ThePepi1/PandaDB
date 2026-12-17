@@ -3,6 +3,7 @@
 #include "Vector/IVector.h"
 
 #include <immintrin.h>
+#include <algorithm>
 #include <cmath>
 #include <memory>
 #include <stdexcept>
@@ -251,6 +252,11 @@ namespace data {
         }
     }
     std::unique_ptr<IVector> Vector_CPU::clone(size_t start, size_t dimension) const {
+        double* copy = new double[dimension];
+        std::copy(Data() + start, Data() + start + dimension, copy);
+        return std::make_unique<Vector_CPU>(dimension, copy, true);
+    }
+    std::unique_ptr<IVector> Vector_CPU::view(size_t start, size_t dimension) const {
         return std::make_unique<Vector_CPU>(dimension, Data() + start);
     }
 
