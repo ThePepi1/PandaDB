@@ -12,8 +12,9 @@ namespace DataStructures {
     }
 
     std::shared_ptr<Node> StreamTransletor::next() {
-        this->currentIndex++;
-        return std::make_shared<Node>(this->currentIndex,vectorStream->next()->clone(0, this->getDim()), this->neighborsSize);
+        // ids are 0-based and dense: id == position in the node file == index in the PQ code list
+        const std::size_t id = this->currentIndex++;
+        return std::make_shared<Node>(id, vectorStream->next()->clone(0, this->getDim()), this->neighborsSize);
     }
     int StreamTransletor::getDim() const {
         return vectorStream->getDim();

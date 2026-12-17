@@ -23,6 +23,9 @@ const CodeBook& ProductQuantizer::operator[](int index) const {
 }
 std::vector<long long> ProductQuantizer::quantize(const data::IVector& vector, const metrics::IMetrics& metrics) const {
     std::vector<long long> quantizedIndices;
+    if (numSubspaces <= 0) {
+        return quantizedIndices;   // untrained PQ: no codes instead of dividing by zero
+    }
     int subspaceDim = dim / numSubspaces;
     for (int i = 0; i < numSubspaces; ++i) {
         int startIdx = i * subspaceDim;

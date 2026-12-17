@@ -187,3 +187,48 @@ TEST_F(LinearStorageTest, VectorStreamResetReturnsToStart) {
     EXPECT_TRUE(stream->hasNext());
 }
 
+
+// Regression: asking for the whole LoadStream in one getVectors() call must consume it,
+// otherwise `while (hasNext()) getVectors(n)` (what Trainer does) loops forever.
+TEST_F(LinearStorageTest, LoadStreamWholeBatchConsumesStream) {
+    LinearVectorStorage storage(filePath, 2, 0);
+    const int n = 6;
+    for (int i = 0; i < n; ++i) {
+        auto v = ls_factory_vector->createVector(2, static_cast<double>(i));
+        storage.saveVector(*v);
+    }
+    auto source = storage.getVectorStream(*ls_factory_vector);
+    IVectorLoadStream loaded(0, n, *source);
+
+    for (int pass = 0; pass < 2; ++pass) {      // the trainer resets and reads again each iteration
+        loaded.reset();
+        int batches = 0;
+        std::size_t total = 0;
+        while (loaded.hasNext() && batches < 10) {
+            total += loaded.getVectors(n).size();  // count == size of the stream
+            ++batches;
+        }
+        EXPECT_EQ(batches, 1) << "pass " << pass;
+        EXPECT_EQ(total, static_cast<std::size_t>(n)) << "pass " << pass;
+        EXPECT_FALSE(loaded.hasNext());
+    }
+}
+
+// Asking a LoadStream for more items than the source holds must not hand out past the end.
+TEST_F(LinearStorageTest, LoadStreamShorterSourceStopsAtLoadedItems) {
+    LinearVectorStorage storage(filePath, 2, 0);
+    for (int i = 0; i < 3; ++i) {
+        auto v = ls_factory_vector->createVector(2, static_cast<double>(i));
+        storage.saveVector(*v);
+    }
+    auto source = storage.getVectorStream(*ls_factory_vector);
+    IVectorLoadStream loaded(0, 10, *source);   // asks for 10, only 3 exist
+
+    EXPECT_EQ(loaded.getSize(), 3);
+    int count = 0;
+    while (loaded.hasNext()) {
+        ASSERT_NE(loaded.next(), nullptr);
+        ++count;
+    }
+    EXPECT_EQ(count, 3);
+}
