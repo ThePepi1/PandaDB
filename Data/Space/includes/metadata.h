@@ -13,6 +13,7 @@ namespace DataStructures {
         std::size_t NumberOfClasters;
         std::size_t NumberOfIterations;
         std::size_t numberOfClasters;
+        std::size_t startSize; //Size where i change from Linear to Vamana graph search and do rebuild 
         double alpha;
         double TrainingProportion; 
         std::string metrixSystem;

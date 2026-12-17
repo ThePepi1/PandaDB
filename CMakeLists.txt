@@ -80,8 +80,8 @@ add_library(panda_lib SHARED
         Plugins/src/plugins.cpp
         Plugins/includes/plugins.h
         Plugins/includes/MetricPlugin.h
-        Encoder/include/IEncoder.h
-        Encoder/include/EncoderFactory.h
+        Encoder/includes/IEncoder.h
+        Encoder/includes/EncoderFactory.h
         Encoder/src/EncoderFactory.cpp
 )
 

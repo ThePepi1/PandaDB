@@ -89,7 +89,7 @@ namespace DataStructures {
         this->SaveSpace();
         return *this;
     } 
-
+    
     Space& Space::AddVector( data::IVector& vector) {
         if(!metric) {
             this->metric = metrics::MetricFactory::instance().create_metric(metadata.metrixSystem);
@@ -161,5 +161,11 @@ namespace DataStructures {
         return result;
     }   
 
+    Space& Space::rebuildIndex() { 
+
+    }
+    Space& Space::rebuildAll() {
+        
+    }
 
 }

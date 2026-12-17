@@ -11,6 +11,6 @@ namespace encoder {
         virtual ~IEncoder() = default;
         virtual std::string_view name() const = 0;
         virtual double* operator()(std::span<const std::byte*> data) = 0;
-        void setConfig(std::string name , std::string value);
+        virtual void setConfig(std::string name , std::string value);
     };
 }

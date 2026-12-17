@@ -37,6 +37,7 @@ namespace DataStructures {
             Space& addEf(std::size_t ef);
             Space& addAlpha(double alpha);
             std::vector<std::unique_ptr<Node>> getNeighbors(const data::IVector& query, std::size_t k);
-            
+            Space& rebuildIndex();
+            Space& rebuildAll();
     };
 }
