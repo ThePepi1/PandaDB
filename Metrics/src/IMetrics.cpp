@@ -13,7 +13,7 @@ namespace metrics {
         double distance = 0.0;
         for(int i = 0, j = 0; i < vectorSegment.size() || j < vectorSegment.size(); ++j){
             const data::IVector& centroid = quantizaer[j][vectorSegment[j]];
-            distance += pow(this->operator()(centroid, (*compear.clone(i, centroid.Dimension()))), 2);
+            distance += pow(this->operator()(centroid, (*compear.view(i, centroid.Dimension()))), 2);
             i += centroid.Dimension();
         }
         return sqrt(distance);

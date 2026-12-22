@@ -16,7 +16,7 @@
 #include "../../Data/LinearStorage/includes/linearStorage.h"
 #include "../../Data/VectorStream/includes/VectorStreams.h"
 #include "../../Data/VectorStream/includes/NodeStream.h"
-#include "../../Data/Vamana/includes/ClusterNode.h"
+#include "../includes/ClusterNode.h"
 #include "../../Data/Space/includes/metadata.h"
 #include "../includes/Vamana.h"
 #include "../../KMeans/includes/trainer.h"

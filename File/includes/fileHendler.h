@@ -52,6 +52,7 @@ namespace file {
             bool dirty = false;
             bool sizeGrew = false;
             bool LoadBlock(long long block) override;
+            void writeEndMarker();   // writes EndMarker at fileSize, whichever block(s) it lands in
         public:
             virtual ~fileReaderWriter() override;
             void commit();

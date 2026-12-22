@@ -141,7 +141,6 @@ namespace DataStructures {
         if (n == 0) return;
         const std::size_t R = std::min(Numb, slots_);
 
-        // ---------- 0. gusta kopija grafa (pozicije umesto id-eva) ----------
         std::unordered_map<std::size_t, uint32_t> idToPos;
         idToPos.reserve(n * 2);
         for (std::size_t pos = 0; pos < n; ++pos)
@@ -162,7 +161,6 @@ namespace DataStructures {
         const uint32_t medoidPos = idToPos.at(medoid);
         auto d = [&](uint32_t a, uint32_t b) -> double { return distance(*vecs[a], *vecs[b]); };
 
-        // ---------- greedy search: rezultat u s.visited ----------
         auto search = [&](uint32_t target, Scratch& s) {
             s.newEpoch();
             s.list.clear();
@@ -197,7 +195,6 @@ namespace DataStructures {
             }
         };
 
-        // ---------- robust prune: kandidati = s.visited + trenutna lista od p; rezultat u s.out ----------
         auto prune = [&](uint32_t p, Scratch& s) {
             auto& cand = s.visited;
             s.newEpoch();
@@ -221,7 +218,6 @@ namespace DataStructures {
             }
         };
 
-        // ---------- redosled i batch-evi ----------
         std::vector<uint32_t> order(n);
         std::iota(order.begin(), order.end(), 0u);
         std::mt19937_64 rng(std::random_device{}());
@@ -236,7 +232,6 @@ namespace DataStructures {
         for (std::size_t b0 = 0; b0 < n; b0 += B) {
             const std::size_t b1 = std::min(n, b0 + B);
 
-            // ===== FAZA 1 (paralelno): search + JEDAN prune za svaki node iz batch-a =====
             tbb::parallel_for(tbb::blocked_range<std::size_t>(b0, b1),
                 [&](const tbb::blocked_range<std::size_t>& r) {
                     Scratch& s = tls.local();
@@ -247,14 +242,12 @@ namespace DataStructures {
                     }
                 });
 
-            // ===== FAZA 2 (paralelno): objavi nove liste =====
             tbb::parallel_for(tbb::blocked_range<std::size_t>(b0, b1),
                 [&](const tbb::blocked_range<std::size_t>& r) {
                     for (std::size_t i = r.begin(); i < r.end(); ++i)
                         adj[order[i]] = std::move(fresh[i - b0]);
                 });
 
-            // ===== FAZA 3: skupi povratne grane i grupisi ih po ciljnom nodu =====
             back.clear();
             for (std::size_t i = b0; i < b1; ++i)
                 for (uint32_t j : adj[order[i]]) back.push_back({ j, order[i] });
@@ -265,7 +258,6 @@ namespace DataStructures {
                 if (i == 0 || back[i].first != back[i - 1].first) starts.push_back(i);
             starts.push_back(back.size());
 
-            // ===== FAZA 4 (paralelno, po grupi): node raste, pa JEDAN prune ako preraste slots_ =====
             tbb::parallel_for(std::size_t(0), starts.size() - 1, [&](std::size_t g) {
                 Scratch& s = tls.local();
                 const uint32_t j = back[starts[g]].first;
@@ -285,7 +277,6 @@ namespace DataStructures {
             });
         }
 
-        // ---------- finalno: sve liste vece od R se skrate na R ----------
         tbb::parallel_for(tbb::blocked_range<std::size_t>(0, n),
             [&](const tbb::blocked_range<std::size_t>& r) {
                 Scratch& s = tls.local();
@@ -297,7 +288,6 @@ namespace DataStructures {
                 }
             });
 
-        // ---------- upis nazad u Node-ove ----------
         for (std::size_t pos = 0; pos < n; ++pos) {
             std::vector<std::size_t> out;
             out.reserve(slots_);

@@ -49,7 +49,10 @@ namespace data {
         friend file::fileReader& operator>>(file::fileReader& stream, IVector& matrix);
         friend file::fileReaderWriter& operator>>(file::fileReaderWriter& stream,  IVector& matrix);
         static size_t getSizeInBytes(size_t dimension);
+        // Owning copy of [start, start + dimension).
         virtual std::unique_ptr<IVector> clone(size_t start, size_t dimension) const = 0;
+        // Non-owning view of [start, start + dimension): no copy, valid only while this vector lives.
+        virtual std::unique_ptr<IVector> view(size_t start, size_t dimension) const = 0;
         void serialize(char* buffer) const;
         void deserialize(const char* buffer);
     };

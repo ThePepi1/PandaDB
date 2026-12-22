@@ -7,7 +7,7 @@
 
 #include "../../Data/LinearStorage/includes/linearStorage.h"
 #include "../../Data/VectorStream/includes/VectorStreams.h"
-#include "../../Data/Vamana/includes/ClusterNode.h"
+#include "../includes/ClusterNode.h"
 #include "../../Data/Space/includes/metadata.h"
 #include "../includes/Vamana.h"
 #include "../../KMeans/includes/trainer.h"
@@ -22,7 +22,7 @@ namespace fs = std::filesystem;
 namespace {
     const std::string kBenchmarkFilePath =
         "/home/pepi/Documents/projects/PandaDB/downloadedDataTest/sift-128-euclidean.linstore";
-    constexpr double kStreamFraction = 1;   // lower it (e.g. 0.1) for quick runs
+    constexpr double kStreamFraction = 0.1;   // lower it (e.g. 0.1) for quick runs
     constexpr int kMaxIterations = 5;
 
     template <typename F>
